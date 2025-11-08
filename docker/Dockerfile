@@ -199,8 +199,8 @@ RUN apt-get update \
 # The `postgres` database is the default database that exists in every Postgres installation. The pg_cron
 # extension requires a database to store its metadata tables. By using `postgres`, we ensure that it has a
 # stable, always-available database for its operations, no matter what other databases are created or deleted.
-RUN sed -i "s/^#shared_preload_libraries = ''/shared_preload_libraries = 'pg_search,pg_cron'/" /usr/share/postgresql/postgresql.conf.sample && \
-    grep "shared_preload_libraries = 'pg_search,pg_cron'" /usr/share/postgresql/postgresql.conf.sample && \
+RUN sed -i "s/^#shared_preload_libraries = ''/shared_preload_libraries = 'pg_search,pg_cron,vchord'/" /usr/share/postgresql/postgresql.conf.sample && \
+    grep "shared_preload_libraries = 'pg_search,pg_cron,vchord'" /usr/share/postgresql/postgresql.conf.sample && \
     echo "cron.database_name = 'postgres'" >> /usr/share/postgresql/postgresql.conf.sample
 
 # The pg_search extension requires the ICU library binaries to be installed at runtime. Therefore, we download
@@ -226,6 +226,15 @@ RUN ./runConfigureICU Linux --prefix=/usr/local && \
     make install && \
     rm -rf /tmp/icu && \
     ldconfig && ldconfig # Yes, running it twice
+
+# Download and install VectorChord extension
+WORKDIR /tmp
+RUN ARCH=$(dpkg --print-architecture) && \
+    wget -q https://github.com/tensorchord/VectorChord/releases/download/0.5.3/postgresql-${PG_VERSION_MAJOR}-vchord_0.5.3-1_${ARCH}.deb && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends ./postgresql-${PG_VERSION_MAJOR}-vchord_0.5.3-1_${ARCH}.deb && \
+    rm -f postgresql-${PG_VERSION_MAJOR}-vchord_0.5.3-1_${ARCH}.deb && \
+    rm -rf /var/lib/apt/lists/*
 
 # In order for a user to manually install third party Postgres extensions (e.g. PostGIS, pg_partman, etc.) that ParadeDB does not
 # ship with by default, it is necessary to fetch the PostgreSQL APT repository key and add the repository to the list of sources.
