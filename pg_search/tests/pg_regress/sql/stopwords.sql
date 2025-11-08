@@ -131,3 +131,8 @@ SELECT * FROM paradedb.tokenize(
         paradedb.tokenizer('default', stopwords_language => 'Swedish'),
         'inte äpplen'
               );
+
+SELECT * FROM paradedb.tokenize(
+        paradedb.tokenizer('default', stopwords_language => 'Turkish'),
+        'bu sabah bir arkadaşım ile kahve içtim ve sonra işe gittim'
+              );

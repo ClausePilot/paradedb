@@ -40,6 +40,58 @@ use tantivy::tokenizer::{
 };
 use tantivy_jieba;
 
+// Turkish stopwords optimized for legal document processing (Yargıtay/UYAP)
+// Focused on BM25 indexing while preserving legally significant terms
+const TURKISH_STOPWORDS: &[&str] = &[
+    // Basic articles and pronouns
+    "bir", "bu", "şu", "o", "ben", "sen", "biz", "siz", "onlar",
+    "beni", "seni", "bizi", "sizi", "onu", "bunu", "şunu",
+    "benim", "senin", "bizim", "sizin", "onun", "bunun", "şunun",
+    "bana", "sana", "bize", "size", "ona", "buna", "şuna",
+    "benden", "senden", "bizden", "sizden", "ondan", "bundan", "şundan",
+    
+    // Common conjunctions and connectives
+    "ve", "veya", "ya", "da", "de", "ama", "ancak", "fakat", "lakin",
+    "ki", "çünkü", "zira", "madem", "mademki",
+    
+    // Question words and interrogatives
+    "mi", "mı", "mu", "mü", "acaba", "hangi", "kim", "ne", "nerede", 
+    "nereye", "nereden", "nasıl", "niçin", "niye", "neden", "kaç",
+    
+    // Common adverbs (be selective)
+    "çok", "pek", "daha", "en", "biraz", "az", "hep", "hiç", "henüz",
+    "zaten", "artık", "yine", "gene", "tekrar", "belki", "sanki",
+    "sadece", "yalnız", "ancak", "öyle", "böyle", "şöyle",
+    
+    // Prepositions and postpositions
+    "ile", "gibi", "kadar", "için", "diye", "göre", "karşın", "rağmen",
+    "üzere", "dolayı", "ötürü", "beri", "itibaren", "itibariyle",
+    
+    // Existential/auxiliary
+    "var", "yok", "değil",
+    
+    // Quantifiers (consider keeping some for legal precision)
+    "bazı", "birkaç", "birçok", "tüm", "bütün", "her", "herhangi",
+    "hiçbir", "kimse", "herkes", "hepsi",
+    
+    // Numbers (basic - consider keeping specific numbers in legal context)
+    "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on",
+    "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan",
+    "yüz", "bin", "milyon", "milyar", "trilyon",
+    
+    // Demonstratives and determiners
+    "bunlar", "şunlar", "onlar", "bunları", "şunları", "onları",
+    "bunların", "şunların", "onların", "buna", "şuna", "ona",
+    "bunda", "şunda", "onda",
+    
+    // Common auxiliary patterns
+    "kendisi", "kendine", "kendini", "kendinden", "kendilerine", "kendisine", "kendisini",
+    "kendi", "birşey", "birşeyi", "şey", "şeyi", "şeyden", "şeyler",
+    
+    // Emphasis particles
+    "bile", "dahi",
+];
+
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq, Eq)]
 pub struct SearchTokenizerFilters {
     pub remove_short: Option<usize>,
@@ -223,6 +275,13 @@ impl SearchTokenizerFilters {
 
     fn stopwords_language(&self) -> Option<StopWordFilter> {
         match self.stopwords_language {
+            Some(Language::Turkish) => {
+                // Turkish stopwords are not included in tantivy's built-in list
+                // Use custom Turkish stopwords list
+                Some(StopWordFilter::remove(
+                    TURKISH_STOPWORDS.iter().map(|s| s.to_string()).collect::<Vec<String>>(),
+                ))
+            }
             Some(language) => StopWordFilter::new(language),
             None => None,
         }
